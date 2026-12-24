@@ -20,7 +20,7 @@ test('header language targets and help names stay localized through repeated cli
     assert.equal(h.document.documentElement.lang, language);
     const japanese = language === 'ja';
     assert.equal(h.els.language.textContent, japanese ? 'EN' : 'JA');
-    assert.equal(h.els.language.attrs['aria-label'], japanese ? 'Switch to English' : '日本語に切り替え');
+    assert.equal(h.els.language.attrs['aria-label'], japanese ? '英語に切り替え' : 'Switch to Japanese');
     assert.equal(h.els.language.title, h.els.language.attrs['aria-label']);
     assert.equal(h.els.help.attrs['aria-label'], japanese ? '使い方と注意事項' : 'How to use & notes');
     assert.equal(h.els.help.title, h.els.help.attrs['aria-label']);
