@@ -7,6 +7,7 @@ $outPath = Join-Path $distDir 'index.html'
 
 $config = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $html = Get-Content -LiteralPath $sourcePath -Raw -Encoding UTF8
+$html = & (Join-Path $Root 'scripts/expand-app-info.ps1') -Template $html
 $timestamp = [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm UTC')
 $html = $html.Replace('{{VERSION}}', [string]$config.version).Replace('{{BUILD_TIMESTAMP}}', $timestamp)
 

@@ -17,7 +17,13 @@ for (const target of targets) {
     html = zlib.gunzipSync(Buffer.from(payload.trim(), 'base64')).toString('utf8');
   }
   const css = html.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1];
-  assert.doesNotMatch(css, /\.version-badge\s*\{[^}]*display\s*:\s*none/, target + ': version is not hidden on narrow screens');
-  assert.match(css, /\.version-badge\s*\{[^}]*flex\s*:\s*0 0 auto/, target + ': version does not shrink behind the title');
+ {
+    const expected = /(?:^|[\\/])src[\\/]/.test(target) ? '<!--BK:VERSION-->' : config.version;
+    assert.doesNotMatch(html, /<[^>]*\b(?:class="version(?:-badge)?"|id="versionBadge")/);
+    const footer = html.match(/<footer\b[^>]*data-bk-footer[\s\S]*?<\/footer>/)[0];
+    const about = html.match(/<details [^>]*data-bk-about[^>]*>[\s\S]*?<dd[^>]*>([^<]*(?:<!--BK:VERSION-->)?[^<]*)<\/dd>/);
+    assert.ok(footer.includes('v' + expected));
+    assert.equal(about[1].replace(/^v/, ''), expected);
+  }
   console.log('PASS header UI: ' + target);
 }
