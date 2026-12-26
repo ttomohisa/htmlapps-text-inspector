@@ -424,6 +424,7 @@
       pointer-events: none;
       transition: opacity .18s ease, transform .18s ease;
     }
+    .app-toast:not(.show) button { visibility: hidden; }
     .app-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
     .app-toast-message { min-width: 0; flex: 1 1 auto; font-size: 12px; }
     .toast-action { padding: 5px 7px; border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -1021,13 +1022,19 @@
       function unicodeLength(text) { return Array.from(text).length; }
       function nonWhitespaceLength(text) { return Array.from(text).filter((c) => !/\s/u.test(c)).length; }
 
-      function getWords(text) {
+      // Some engines return false for letter/number segments such as Kitty42.
+    // Use the same predicate for counts, frequency and adjacent-word ranges.
+    function isCountedWord(part) {
+      return part.isWordLike || /[\p{L}\p{N}]/u.test(part.segment);
+    }
+
+    function getWords(text) {
         if (!text.trim()) return [];
         if (typeof Intl !== 'undefined' && Intl.Segmenter) {
           try {
             const locale = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 'ja' : 'en';
             const segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
-            return Array.from(segmenter.segment(text)).filter((part) => part.isWordLike).map((part) => part.segment);
+            return Array.from(segmenter.segment(text)).filter(isCountedWord).map((part) => part.segment);
           } catch (_) {}
         }
         return text.match(/[\p{L}\p{N}]+/gu) || [];
@@ -1392,7 +1399,7 @@
             const locale = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 'ja' : 'en';
             const segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
             return Array.from(segmenter.segment(text))
-              .filter((part) => part.isWordLike)
+              .filter(isCountedWord)
               .map((part) => ({ word: part.segment, start: part.index, end: part.index + part.segment.length }));
           } catch (_) {}
         }

@@ -5,7 +5,7 @@ import { harness, html } from './inspection-harness.mjs';
 
 test('header uses canonical version and local-processing privacy copy', () => {
   const config = JSON.parse(readFileSync(new URL('../app.config.json', import.meta.url), 'utf8'));
-  assert.equal(config.version, '1.0.6');
+  assert.equal(config.version, '1.0.7');
  {
     const expected = html.includes('<!--BK:VERSION-->') ? '<!--BK:VERSION-->' : config.version;
     assert.doesNotMatch(html, /<[^>]*\b(?:class="version(?:-badge)?"|id="versionBadge")/);

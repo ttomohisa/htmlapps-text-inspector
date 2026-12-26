@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7 - 2026-12-26
+
+- Count alphanumeric words consistently in WebKit and skip controls belonging to hidden notifications.
+
 ## 1.0.6 - 2026-10-27
 
 - Keep the header version visible on narrow smartphones without overlapping the app name or language/Help controls.
