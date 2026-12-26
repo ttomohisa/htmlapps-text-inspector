@@ -424,6 +424,7 @@
       pointer-events: none;
       transition: opacity .18s ease, transform .18s ease;
     }
+    .app-toast:not(.show) button { visibility: hidden; }
     .app-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
     .app-toast-message { min-width: 0; flex: 1 1 auto; font-size: 12px; }
     .toast-action { padding: 5px 7px; border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -868,7 +869,7 @@
 
   <footer data-bk-footer>
     <div class="footer-inner">
-      <div class="footer-meta"><span>v1.0.6</span><span aria-hidden="true">·</span><span><span data-bk-ja>アプリ本体</span><span data-bk-en>App license</span> MIT License</span></div>
+      <div class="footer-meta"><span>v1.0.7</span><span aria-hidden="true">·</span><span><span data-bk-ja>アプリ本体</span><span data-bk-en>App license</span> MIT License</span></div>
       <a class="footer-link" href="https://github.com/ttomohisa/htmlapps-text-inspector" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
     </div>
   </footer>
@@ -907,9 +908,9 @@
           <svg class="about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <dl class="about-list">
-          <div class="about-row"><dt><span data-bk-ja>バージョン</span><span data-bk-en>Version</span></dt><dd>1.0.6</dd></div>
+          <div class="about-row"><dt><span data-bk-ja>バージョン</span><span data-bk-en>Version</span></dt><dd>1.0.7</dd></div>
           <div class="about-row"><dt><span data-bk-ja>本体ライセンス</span><span data-bk-en>App license</span></dt><dd>MIT License</dd></div>
-          <div class="about-row"><dt><span data-bk-ja>生成日時</span><span data-bk-en>Built</span></dt><dd>2026-12-25 08:16 UTC</dd></div>
+          <div class="about-row"><dt><span data-bk-ja>生成日時</span><span data-bk-en>Built</span></dt><dd>2026-12-26 02:16 UTC</dd></div>
         </dl>
         <details class="license-details" data-bk-license>
           <summary><span data-bk-ja>ライセンス全文</span><span data-bk-en>Full license text</span></summary>
@@ -935,7 +936,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
         </details>
-        <div data-bk-info data-name="Text Inspector" data-version="1.0.6" data-built="2026-12-25 08:16 UTC" data-revision="" data-variant="">
+        <div data-bk-info data-name="Text Inspector" data-version="1.0.7" data-built="2026-12-26 02:16 UTC" data-revision="" data-variant="">
           <p class="bk-credit">Copyright (c) 2026 ttomohisa</p>
           <div class="bk-source"><span data-bk-ja>ソースコード</span><span data-bk-en>Source code</span><a data-bk-source href="https://github.com/ttomohisa/htmlapps-text-inspector" rel="noopener noreferrer" target="_blank">https://github.com/ttomohisa/htmlapps-text-inspector</a></div>
           <div class="bk-actions">
@@ -1041,13 +1042,19 @@ SOFTWARE.</pre>
       function unicodeLength(text) { return Array.from(text).length; }
       function nonWhitespaceLength(text) { return Array.from(text).filter((c) => !/\s/u.test(c)).length; }
 
-      function getWords(text) {
+      // Some engines return false for letter/number segments such as Kitty42.
+    // Use the same predicate for counts, frequency and adjacent-word ranges.
+    function isCountedWord(part) {
+      return part.isWordLike || /[\p{L}\p{N}]/u.test(part.segment);
+    }
+
+    function getWords(text) {
         if (!text.trim()) return [];
         if (typeof Intl !== 'undefined' && Intl.Segmenter) {
           try {
             const locale = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 'ja' : 'en';
             const segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
-            return Array.from(segmenter.segment(text)).filter((part) => part.isWordLike).map((part) => part.segment);
+            return Array.from(segmenter.segment(text)).filter(isCountedWord).map((part) => part.segment);
           } catch (_) {}
         }
         return text.match(/[\p{L}\p{N}]+/gu) || [];
@@ -1412,7 +1419,7 @@ SOFTWARE.</pre>
             const locale = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 'ja' : 'en';
             const segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
             return Array.from(segmenter.segment(text))
-              .filter((part) => part.isWordLike)
+              .filter(isCountedWord)
               .map((part) => ({ word: part.segment, start: part.index, end: part.index + part.segment.length }));
           } catch (_) {}
         }
