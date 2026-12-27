@@ -112,3 +112,7 @@ Current stable Chromium, Firefox, and Safari on desktop and mobile. Direct `file
 ## v1.0.7 — Interaction requirements
 
 Count alphanumeric words consistently in WebKit and skip controls belonging to hidden notifications.
+
+## v1.0.8 — Interaction requirements
+
+Pending text is saved when the page is hidden or reloaded. If browser storage is unavailable, retry or use Save .txt before closing the page. Text stays in the browser until you choose to download it.
