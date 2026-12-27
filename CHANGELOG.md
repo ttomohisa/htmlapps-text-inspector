@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8 - 2026-12-27
+
+- Pending text is saved when the page is hidden or reloaded. If browser storage is unavailable, retry or use Save .txt before closing the page. Text stays in the browser until you choose to download it.
+
 ## 1.0.7 - 2026-12-26
 
 - Count alphanumeric words consistently in WebKit and skip controls belonging to hidden notifications.

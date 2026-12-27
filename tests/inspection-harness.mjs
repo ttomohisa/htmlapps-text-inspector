@@ -70,6 +70,7 @@ export function harness({ text = '', markerLimit, analysisLimit } = {}) {
     URL: { createObjectURL: blob => { const url = `blob:test-${++urlId}`; blobUrls.set(url, blob); return url; }, revokeObjectURL: url => { revokedUrls.push(url); blobUrls.delete(url); } },
     document, localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     window: {
+      addEventListener() {}, removeEventListener() {},
       isSecureContext: true, matchMedia: () => ({ matches: true }), requestAnimationFrame: fn => frames.push(fn),
       setTimeout: (fn, delay) => { const id = ++timerId; timers.set(id, { fn, at: now + delay }); return id; },
       clearTimeout: id => timers.delete(id)
