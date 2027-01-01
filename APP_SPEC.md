@@ -20,7 +20,7 @@
 ## 3. Functional requirements
 
 - Unicode-aware character count.
-- Word segmentation via `Intl.Segmenter` when available, with regex fallback.
+- Word segmentation via `Intl.Segmenter` when available, with regex fallback. Count alphanumeric words such as `Kitty42` even when a browser reports them as non-word-like.
 - Sentence segmentation via `Intl.Segmenter` when available, with regex fallback.
 - Character mix: Kanji, Hiragana, Katakana, Latin/digits, symbols/other.
 - Frequent-word ranking with a small built-in stop-word list.
@@ -38,17 +38,19 @@
 - Copy and Sample/Clear actions. Sample and Clear require an in-app confirmation dialog before replacement.
 - Save .txt downloads the current full editor value as a local UTF-8 `text-inspector.txt`, preserving line breaks, invisible characters and trailing whitespace without adding a BOM or newline. Empty input creates a zero-byte file. Downloads do not depend on the analyzed prefix or send text to a server.
 - Persistent Undo / Redo controls with a bounded text-history (up to 50 snapshots and approximately 4 million UTF-16 code units), plus Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, and Ctrl+Y shortcuts.
-- Clear/Sample completion also exposes Undo in the status toast.
+- Clear/Sample completion also exposes Undo in the status toast. Translate visible messages and actions on language changes without resetting the timeout. Hidden notification controls stay out of the Tab order.
 - Japanese/English UI in the same HTML.
 - Accessible labels for the editor, target controls, analysis region/tab list and dismiss controls follow the active UI language, including after repeated language changes.
 - Light-only interface; no dark-mode switch.
-- Input autosave and UI setting persistence in localStorage.
+- Autosave the full editor text after a short pause. Flush pending and failed saves when the page becomes hidden or is left. An idle tab must never rewrite the shared draft. Announce successful saves through a polite status only when a save succeeds.
+- On failure, keep the current editor text, show a persistent alert with Retry and Save .txt, and request a browser warning before leaving. If available, keep a tab-local recovery copy, including intentional empty text. On reload prefer this copy and retry. Clear it on success.
+- Compare the shared text with the version this tab last loaded or saved before writing. Use Web Locks when available to detect overlapping edits during the autosave delay. Pause autosave on a conflict and keep both versions. Offer Save .txt for this tab and require confirmation before loading the latest shared version. Retain Undo after replacement.
 
 ## 4. Data and privacy
 
 - No runtime network request.
 - No analytics, telemetry, login, or server-side storage.
-- Text remains in browser memory and localStorage on the device.
+- Text stays in the browser. The shared draft and UI settings use `localStorage`. Failed or conflicting edits use `sessionStorage` for same-tab reloads when possible, including the last shared text for conflict detection. If storage is blocked or full, recovery and browser exit warnings are not guaranteed. Advise saving important text as a file.
 - No third-party runtime dependencies.
 
 ## 5. Performance
@@ -78,10 +80,11 @@ Current stable Chromium, Firefox, and Safari on desktop and mobile. Direct `file
 - Undo / Redo buttons enable only when their respective history direction is available, and keyboard shortcuts mirror them.
 - Frequency item selection opens X-Ray and highlights the chosen term.
 - Actionable writing checks open X-Ray and scroll the first matching occurrence into view with an additional focus highlight.
-- On smartphone widths the fixed bottom bar remains visible without covering page content or the status toast, and Undo / Redo disabled states stay synchronized with the desktop history controls.
+- On smartphones the content scrolls between the header, any active status notification and the fixed bottom bar. The editor and both toolbar rows must fit initially at 320×568, 320×640, 360×640 and 390×667 in both languages. Toolbar labels stay on one line with at least 40px tap height. The end of the analysis is reachable and Undo / Redo disabled states stay synchronized with the desktop history controls.
+- Verify immediate reloads, retries, tab-local recovery, failed downloads, competing edits and idle tabs. Neither hiding a tab nor retrying may silently overwrite a different saved version.
 - The analysis tab row stays in normal flow on smartphones and must not create a blank offset inside the analysis card.
 - Target count reports remaining, exact, or over-target state.
-- Help accurately documents privacy, limitations, and localStorage risk.
+- Help explains autosave, local-only recovery, conflicting edits, Save .txt and the risk of losing browser data.
 - Smartphone Help starts near the top with safe-area-aware margins within the dynamic viewport. Only its body scrolls; the title and Close button remain visible, and each open starts at the first instructions.
 - While Help or a confirmation dialog is open, outside-wheel scrolling must not move the background page. Keep existing inner dialog scrolling and native close behavior; closing the last modal restores normal page scrolling.
 - Invisible-character jumps work with mouse, Enter, and Space and move keyboard focus into X-Ray. Markers can overlap existing sentence/word highlights without treating source text as HTML.
@@ -108,11 +111,3 @@ Current stable Chromium, Firefox, and Safari on desktop and mobile. Direct `file
 - Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
-
-## v1.0.7 — Interaction requirements
-
-Count alphanumeric words consistently in WebKit and skip controls belonging to hidden notifications.
-
-## v1.0.8 — Interaction requirements
-
-Pending text is saved when the page is hidden or reloaded. If browser storage is unavailable, retry or use Save .txt before closing the page. Text stays in the browser until you choose to download it.

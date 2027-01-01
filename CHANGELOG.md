@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+## 1.0.9 - 2027-01-01
+
+- Retry failed autosaves when leaving a tab and recover unsaved edits on reload when tab storage is available. The warning offers Save .txt, and assistive technology can announce successful saves.
+- Pause autosave when edits conflict across tabs. Keep the current edits available for export and ask before loading the shared version.
+- Keep the phone editor and single-line toolbar buttons clear of the bottom bar on short screens. Notifications have their own space and follow language changes.
+
 ## 1.0.8 - 2026-12-27
 
 - Pending text is saved when the page is hidden or reloaded. If browser storage is unavailable, retry or use Save .txt before closing the page. Text stays in the browser until you choose to download it.
@@ -7,16 +15,12 @@
 ## 1.0.7 - 2026-12-26
 
 - Count alphanumeric words consistently in WebKit and skip controls belonging to hidden notifications.
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
 
 ## 1.0.6 - 2026-10-27
 
 - Keep the header version visible on narrow smartphones without overlapping the app name or language/Help controls.
-
-## Unreleased
-
-- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
-- Add a version-only copy action with a manual fallback when clipboard access is denied.
-
 - Standardize the phone informational footer and English local-processing label. Move lower build metadata to the end of Help.
 
 ## 1.0.5 - 2026-10-11

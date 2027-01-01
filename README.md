@@ -56,6 +56,13 @@ After you have the HTML file, no local web server or internet connection is requ
 6. Set a character target such as 140, 400, 800, or a custom value to see the remaining or exceeded count.
 7. Select part of the editor text when you only want counts for that range.
 
+### Autosave and recovery
+
+Text Inspector saves your draft in this browser after you pause typing. It also tries to save pending edits when you switch tabs, reload or leave. **Saved** appears briefly after success and is announced by screen readers.
+
+- If a save fails, use **Retry** or **Save .txt** in the warning. When possible, this tab keeps a temporary copy and retries on reload. If browser storage is full or blocked, you may lose edits. Download important text before reloading or closing the tab.
+- If your edits conflict with another tab, autosave pauses to protect both versions. Use **Save .txt** to keep this tab’s edits. **Load saved text** asks before replacing them with the latest saved version. Cancel to keep editing the current text.
+
 ### Smartphone controls
 
 On narrow screens, a fixed bottom bar keeps the most useful information and actions within reach:
@@ -66,7 +73,7 @@ On narrow screens, a fixed bottom bar keeps the most useful information and acti
 - **Undo**
 - **Redo**
 
-Tapping the mini meter returns to the main summary.
+Tapping the mini meter returns to the main summary. On short screens the editor adjusts to fit both rows of buttons. The content scrolls between the top notification and the bottom bar. Notifications follow the selected language.
 
 ### Keyboard shortcuts
 
@@ -126,7 +133,7 @@ The entered text is analyzed entirely in the browser.
 - No text is uploaded by the app.
 - No account, analytics, telemetry, or server-side storage is used.
 - Runtime Content Security Policy includes `connect-src 'none'`.
-- The current text is saved to `localStorage` so it can be restored after a reload.
+- The browser keeps the shared draft and settings in `localStorage`. On failure or conflict, this tab uses `sessionStorage` if available to recover the edits and check for changes to the previous saved version.
 - Clearing browser site data can remove the locally saved text.
 
 The GitHub Pages version requires the initial HTML request, but entered text is not transmitted by the app. For use with the network completely disconnected, open `dist/index.html` locally.
@@ -187,6 +194,10 @@ Run `python tests/test-help-browser.py` for Help-specific checks against both of
 
 Run `python tests/test-download-browser.py` to verify Japanese/English accessible labels, narrow toolbar layout and real UTF-8 downloads (including empty files) against both offline releases. Like the other browser tests, it requires a browser-enabled development environment and is separate from the Node/build gate.
 
+Run `python tests/test-drafts-browser.py` to check immediate reloads, recovery during a simulated storage failure, TXT export, retries and conflicting tabs in both builds.
+
+With Node Playwright and Chromium installed, run `node scripts/mobile-footer.browser.cjs` for the PR preview checks. They cover short phone layouts, single-line buttons, notification language changes, Tab navigation, the end of the analysis and Help.
+
 ## Supported browsers and devices
 
 Current desktop and mobile versions of Chromium-based browsers, Firefox, and Safari are the primary targets. The interface is designed for both desktop and smartphone layouts, including safe-area-aware fixed controls on mobile.
@@ -198,7 +209,7 @@ Current desktop and mobile versions of Chromium-based browsers, Firefox, and Saf
 - The long-sentence threshold is a mechanical 80-character rule.
 - The polite / plain Japanese style signal is heuristic and does not perform full grammatical analysis.
 - No morphological-analysis dictionary or AI model is bundled.
-- Autosaved text lives in browser `localStorage`; clearing site data removes it.
+- Clearing site data can remove drafts. Closing the tab can discard its temporary copy. Some browsers skip exit warnings.
 
 ## Dependencies
 
@@ -224,10 +235,4 @@ Licensed under the [MIT License](LICENSE).
 
 In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard.
 
-## v1.0.7
-
-Count alphanumeric words consistently in WebKit and skip controls belonging to hidden notifications.
-
-## v1.0.8
-
-Pending text is saved when the page is hidden or reloaded. If browser storage is unavailable, retry or use Save .txt before closing the page. Text stays in the browser until you choose to download it.
+See the [changelog](CHANGELOG.md) for the release history.
