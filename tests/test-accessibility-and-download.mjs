@@ -2,6 +2,56 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { harness } from './inspection-harness.mjs';
 
+test('the polite save status is empty until success and clears when editing or expired', () => {
+  const h = harness();
+  const saved = h.els.saved;
+  assert.equal(saved.attrs.role, 'status');
+  assert.equal(saved.attrs['aria-live'], 'polite');
+  assert.equal(saved.attrs['aria-hidden'], undefined);
+  assert.equal(saved.textContent, '');
+  h.edit('Kitty42');
+  h.advance(350);
+  assert.equal(saved.textContent, 'Saved');
+  h.els.language.click();
+  assert.equal(saved.textContent, '保存済み');
+  h.edit('another draft');
+  assert.equal(saved.textContent, '');
+  h.advance(1450);
+  assert.equal(saved.textContent, '');
+});
+
+test('changing languages translates an active notification without resetting its action or timeout', async () => {
+  const h = harness({ text: 'My draft' });
+  h.els.language.click();
+  h.els.sample.click();
+  h.els.confirmAccept.click();
+  await Promise.resolve();
+  h.advance(1000);
+  assert.equal(h.els.toastMessage.textContent, 'サンプルを読み込みました');
+  h.els.language.click();
+  assert.equal(h.els.toastMessage.textContent, 'Sample loaded');
+  assert.equal(h.els.toastAction.textContent, 'Undo');
+  h.els.toastAction.click();
+  assert.equal(h.els.input.value, 'My draft');
+  h.advance(2000);
+  h.els.language.click();
+  assert.equal(h.els.toastMessage.textContent, '元に戻しました');
+  h.advance(600);
+  assert.equal(h.els.toast.classList.contains('show'), false);
+  h.els.language.click();
+  assert.equal(h.els.toast.classList.contains('show'), false);
+});
+
+test('Kitty42 counts as one word even if the browser marks it as non-word-like', () => {
+  const h = harness();
+  h.context.Intl = { Segmenter: class {
+    segment(text) { return [{ segment: text, index: 0, isWordLike: false }]; }
+  } };
+  h.edit('Kitty42');
+  h.advance(45);
+  assert.equal(h.els.wordCount.textContent, '1');
+});
+
 test('all interface accessible labels follow repeated Japanese/English changes', () => {
   const h = harness({ text: 'Preserve my text.\u200b' });
   const expected = {

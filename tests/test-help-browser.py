@@ -48,8 +48,13 @@ async def run_case(browser, relative, width, height, lang):
         await page.keyboard.press('Tab')
         assert await body.evaluate('(node) => node === document.activeElement'), 'Tab reaches the reading area'
         if await body.evaluate('(node) => node.scrollHeight > node.clientHeight'):
+            # Let the native PageDown animation finish before resetting the scroll position.
+            await body.evaluate("""node => {
+                node.pageDown = new Promise(resolve =>
+                    node.addEventListener('scrollend', () => resolve(node.scrollTop), {once: true}));
+            }""")
             await page.keyboard.press('PageDown')
-            await page.wait_for_function('document.getElementById("helpBody").scrollTop > 0')
+            assert await asyncio.wait_for(body.evaluate('node => node.pageDown'), timeout=5) > 0
             await body.evaluate('(node) => { node.scrollTop = 0; }')
         first = await page.locator('#helpBody .help-section').first.bounding_box()
         body_box = await body.bounding_box()

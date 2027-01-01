@@ -3,12 +3,34 @@ import vm from 'node:vm';
 
 export const html = readFileSync(process.env.TEXT_INSPECTOR_HTML || new URL('../src/index.template.html', import.meta.url), 'utf8');
 
+function eventTarget() {
+  const listeners = new Map();
+  return {
+    addEventListener(type, handler) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(handler);
+    },
+    removeEventListener(type, handler) { listeners.get(type)?.delete(handler); },
+    dispatch(type, data = {}) {
+      const event = { target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...data };
+      for (const handler of listeners.get(type) ?? []) handler(event);
+      return event;
+    }
+  };
+}
+
+const webStorage = map => ({
+  getItem: key => map.get(key) ?? null,
+  setItem: (key, value) => map.set(key, value),
+  removeItem: key => map.delete(key)
+});
+
 // Executes the complete app, including its actual event bindings and debounce.
 // This adapter checks DOM state, not native keyboard behavior, selection or layout.
-export function harness({ text = '', markerLimit, analysisLimit } = {}) {
+export function harness({ text = '', markerLimit, analysisLimit, storage, session = new Map() } = {}) {
   const frames = [];
   const timers = new Map();
-  const storage = new Map([['browser-kitty:text-inspector:v1', text], ['browser-kitty:text-inspector:settings:v1', '{"lang":"en"}']]);
+  storage ??= new Map([['browser-kitty:text-inspector:v1', text], ['browser-kitty:text-inspector:settings:v1', '{"lang":"en"}']]);
   const downloads = [], blobUrls = new Map(), revokedUrls = [];
   let urlId = 0;
   let now = 0;
@@ -62,15 +84,15 @@ export function harness({ text = '', markerLimit, analysisLimit } = {}) {
     createTextNode: text => Object.assign(new Node(), { text }),
     querySelector: () => tabs,
     querySelectorAll: selector => selector.startsWith('.') ? nodes.filter(n => n.classList.contains(selector.slice(1))) : nodes.filter(n => Object.hasOwn(n.attrs, selector.slice(1, -1))),
-    addEventListener() {}
+    ...eventTarget()
   };
   byId.targetSelect.value = '0';
   const context = {
     Blob,
     URL: { createObjectURL: blob => { const url = `blob:test-${++urlId}`; blobUrls.set(url, blob); return url; }, revokeObjectURL: url => { revokedUrls.push(url); blobUrls.delete(url); } },
-    document, localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    document, localStorage: webStorage(storage), sessionStorage: webStorage(session),
     window: {
-      addEventListener() {}, removeEventListener() {},
+      ...eventTarget(),
       isSecureContext: true, matchMedia: () => ({ matches: true }), requestAnimationFrame: fn => frames.push(fn),
       setTimeout: (fn, delay) => { const id = ++timerId; timers.set(id, { fn, at: now + delay }); return id; },
       clearTimeout: id => timers.delete(id)
@@ -83,7 +105,7 @@ export function harness({ text = '', markerLimit, analysisLimit } = {}) {
   script = script.replace('    })();', '      globalThis.api = { state, els, buildAnalysis, renderChecks, renderXray, renderFrequency, analyzeNow, copyText, undoText, redoText };\n    })();');
   vm.runInNewContext(script, context);
   return {
-    ...context.api, context, document, storage, downloads, blobUrls, revokedUrls,
+    ...context.api, context, document, storage, session, downloads, blobUrls, revokedUrls,
     edit(value) { context.api.els.input.value = value; context.api.els.input.dispatch('input'); },
     advance(ms) {
       const until = now + ms;
